@@ -34,10 +34,25 @@ else:
     now = datetime.datetime.now()
     opdate = now - datetime.timedelta(1)
 
-query = """SELECT ROUND(gallons, 2) AS gallons, ROUND(kwh, 2) AS kwh, cycles, ROUND(total_runtime, 2) AS total_runtime, ROUND(avg_runtime, 2) AS avg_runtime, ROUND(min_runtime, 2) AS min_runtime, ROUND(max_runtime, 2) AS max_runtime FROM water_summary('{0} 00:00:00', '{0} 23:59:59')""".format(opdate.strftime('%Y-%m-%d'))
+# Use the same completed-cycle median as the water cycle time plots.
+query = """
+SELECT
+    ROUND(gallons, 2) AS gallons,
+    ROUND(kwh, 2) AS kwh,
+    cycles,
+    ROUND(total_runtime, 2) AS total_runtime,
+    (
+        SELECT ROUND(COALESCE(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY runtime), 0)::NUMERIC, 2)
+        FROM water_statistics.water_cycles_view
+        WHERE sum_date = '{0}'::DATE
+    ) AS median_runtime,
+    ROUND(min_runtime, 2) AS min_runtime,
+    ROUND(max_runtime, 2) AS max_runtime
+FROM water_summary('{0} 00:00:00', '{0} 23:59:59')
+""".format(opdate.strftime('%Y-%m-%d'))
 cursor.execute(query)
 data = cursor.fetchall()
-gallons, kwh, cycles, total_runtime, avg_runtime, min_runtime, max_runtime = data[0]
+gallons, kwh, cycles, total_runtime, median_runtime, min_runtime, max_runtime = data[0]
 query = """
 SELECT 
     ms.season, 
@@ -57,7 +72,7 @@ season, day, gallons_avg = data[0]
 
 qualifier = 'more' if gallons > gallons_avg else 'less'
 
-status = """Extracted {0} gallons of water. That's {4} than average for a {5} in the {6}. Water Pump: {1} cycles, mean of {2} min/cycle using {3} kwh. """.format(round(gallons, 1), cycles, round(avg_runtime, 1), round(kwh, 1), qualifier, day.strip(), season)
+status = """Extracted {0} gallons of water. That's {4} than average for a {5} in the {6}. Water Pump: {1} cycles, median of {2} min/cycle using {3} kwh. """.format(round(gallons, 1), cycles, round(median_runtime, 1), round(kwh, 1), qualifier, day.strip(), season)
 if not args.rundate:
     headers = {'Content-type': 'application/json'}
     payload = {'text': '{0}'.format(status), 'link_names': 1}
