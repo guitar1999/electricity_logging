@@ -15,9 +15,11 @@ runtime_cap <- 10
 maxruntime <- ifelse(nrow(res) > 0, max(1, res$runtime, res$runtime_p95, na.rm=TRUE), 1)
 plot_maxruntime <- min(runtime_cap, ceiling(maxruntime))
 vseq <- seq(0, plot_maxruntime, 1)
-tick_start <- as.POSIXct(as.Date(mintime) + 1)
-tick_end <- as.POSIXct(as.Date(maxtime))
-hseq <- seq(tick_start, tick_end, by='1 day')
+# Build calendar-day ticks at local midnight, including across DST changes.
+plot_tz <- 'America/New_York'
+tick_dates <- seq(as.Date(mintime, tz=plot_tz), as.Date(maxtime, tz=plot_tz), by='day')
+hseq <- as.POSIXct(as.character(tick_dates), tz=plot_tz)
+hseq <- hseq[hseq >= mintime & hseq <= maxtime]
 pointcol <- ifelse(nrow(res) > 0 & res$runtime >= res$runtime_p95, cycle_red, ifelse(nrow(res) > 0 & res$runtime <= res$runtime_p05, cycle_gold, cycle_blue))
 
 best_legend_position <- function(plot_data, xlim, ylim, line_y=NULL) {
@@ -68,7 +70,7 @@ best_legend_position <- function(plot_data, xlim, ylim, line_y=NULL) {
 cycle_plot_init(fname)
 cycle_draw_panel(c(mintime, maxtime), c(0, plot_maxruntime), "Date", "Minutes", "Well Pump Runtime Anomalies - Last 7 Days")
 cycle_grid_lines(h=vseq, v=hseq)
-cycle_axis_time(hseq, format(hseq, '%m-%d'))
+cycle_axis_time(hseq, format(hseq, '%m-%d', tz=plot_tz))
 cycle_axis_y(vseq)
 if (nrow(res) > 0) {
     if (res$runtime_p95[1] <= plot_maxruntime) {
