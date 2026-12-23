@@ -5,6 +5,7 @@ if (! 'package:RPostgreSQL' %in% search()) {
 
 query <- "SELECT DATE_PART('year', sum_date) AS year, DATE_PART('month', sum_date) AS month, DATE_PART('day', sum_date) AS day, sum_date AS timestamp, (sum_date + ((DATE_PART('year', CURRENT_TIMESTAMP) - DATE_PART('year', sum_date))::integer || ' year')::interval)::date AS plotstamp, gallons, SUM(gallons) OVER (PARTITION BY date_part('year', sum_date) ORDER BY date_part('doy', sum_date)) AS cumulative_gallons FROM water_statistics.water_sums_daily_view ORDER BY DATE_PART('year', sum_date), DATE_PART('doy', sum_date);"
 measurements <- dbGetQuery(con, query)
+measurements <- subset(measurements, year != 2020)
 measurements$cumulative_gallons <- measurements$cumulative_gallons
 
 xmin <- min(measurements$plotstamp)
@@ -26,7 +27,7 @@ png(filename=fname, width=1200, height=500, units='px', pointsize=12, bg='white'
 # Set up empty plot
 plot(measurements$plotstamp, measurements$cumulative_gallons, type='l', col='white', ylim=c(0,ymax), xlab='', ylab='Cumulative Gallons')
 abline(v=hseq, col='lightgrey', lty=3)
-years <- seq(min(measurements$year), max(measurements$year))
+years <- sort(unique(measurements$year))
 ghostyears <- length(years) - 1
 ghostlty <- rep(1, ghostyears)
 ghostcolors <- grey.colors(ghostyears,start=0.8, end=0.5)

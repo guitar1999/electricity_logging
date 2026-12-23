@@ -35,6 +35,9 @@ print(paste("    Starting runtime is ",runtime, sep=""))
 plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_last_hour.R', sep=''))
 runtime <- runtime + plottime
 print("    line")
+plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_last_2_hours.R', sep=''))
+runtime <- runtime + plottime
+print("    water pump line")
 
 if (ticker %% 2 == 1) {
     plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_hourly_season.R', sep=''))
@@ -70,6 +73,30 @@ if (ticker %% 2 == 1) {
     plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_last_24_hours.R', sep=''))
     runtime <- runtime + plottime
     print("    electricity 24 hours")
+    plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_last_24_hours.R', sep=''))
+    runtime <- runtime + plottime
+    print("    water pump 24 hours")
+    plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_cycle_timeline_24_hours.R', sep=''))
+    runtime <- runtime + plottime
+    print("    water pump cycle timeline 24 hours")
+    plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_cycle_runtime_distribution.R', sep=''))
+    runtime <- runtime + plottime
+    print("    water pump cycle runtime distribution")
+    plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_cycle_recovery_runtime_90_days.R', sep=''))
+    runtime <- runtime + plottime
+    print("    water pump recovery runtime 90 days")
+    plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_cycle_start_heatmap.R', sep=''))
+    runtime <- runtime + plottime
+    print("    water pump cycle start heatmap")
+    plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_cycle_anomalies_7_days.R', sep=''))
+    runtime <- runtime + plottime
+    print("    water pump cycle anomalies 7 days")
+    plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_cycle_count_hourly.R', sep=''))
+    runtime <- runtime + plottime
+    print("    water pump cycle count hourly")
+    plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_cycle_count_daily.R', sep=''))
+    runtime <- runtime + plottime
+    print("    water pump cycle count daily")
     plottime <- genplot(paste(githome, '/gas_logging/plotting/generate_plot_oil_dow_season.R', sep=''))
     runtime <- runtime + plottime
     print("    oil dow season")
@@ -102,6 +129,12 @@ if (ticker %% 2 == 1) {
     plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_yearly.R', sep=''))
     runtime <- runtime + plottime
     print("    water yearly")
+    plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_cycle_count_monthly.R', sep=''))
+    runtime <- runtime + plottime
+    print("    water pump cycle count monthly")
+    plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_cycle_count_yearly.R', sep=''))
+    runtime <- runtime + plottime
+    print("    water pump cycle count yearly")
 
 
     plottime <- genplot(paste(githome, '/electricity_logging/plotting/generate_plot_water_cycle_time.R', sep=''))
