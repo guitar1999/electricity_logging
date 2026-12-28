@@ -82,9 +82,10 @@ cycle_grid_lines(h=vseq, v=hseq)
 cycle_axis_time(hseq, format(hseq, '%m-%d', tz=plot_tz))
 cycle_axis_y(vseq)
 median_runtime <- res$runtime_median[1]
+median_col <- adjustcolor(cycle_grey, alpha.f=0.55)
 show_median <- is.finite(median_runtime) && median_runtime <= plot_maxruntime
 if (show_median) {
-    abline(h=median_runtime, col=cycle_grey, lwd=2)
+    abline(h=median_runtime, col=median_col)
 }
 if (nrow(res) > 0) {
     if (res$runtime_p95[1] <= plot_maxruntime) {
@@ -108,9 +109,9 @@ legend_position <- best_legend_position(legend_data, c(mintime, maxtime), c(0, p
 legend(legend_position, text.col=cycle_axis,
              legend=c('Normal', '>= lifetime p95', '<= lifetime p05', '>10 min',
                       if (show_median) sprintf('Lifetime median (%.2f min)', median_runtime)),
-             col=c(cycle_blue, cycle_red, cycle_gold, cycle_red, if (show_median) cycle_grey),
+             col=c(cycle_blue, cycle_red, cycle_gold, cycle_red, if (show_median) median_col),
              pch=c(19, 19, 19, 8, if (show_median) NA),
-             lty=c(0, 0, 0, 0, if (show_median) 1), lwd=2, inset=0.01, bty='o', bg=cycle_panel, box.col=NA)
+             lty=c(0, 0, 0, 0, if (show_median) 1), inset=0.01, bty='o', bg=cycle_panel, box.col=NA)
 dev.off()
 
 system(paste("scp", fname, paste(paste(webuser, webhost, sep="@"), paste(webpath, 'electricity2', sep="/"), sep=":"), sep=' '),ignore.stdout=TRUE,ignore.stderr=TRUE)
