@@ -5,7 +5,16 @@ if (! 'package:RPostgreSQL' %in% search()) {
 
 source(paste(githome, '/electricity_logging/plotting/water_cycle_plot_style.R', sep=''))
 
-query <- "WITH thresholds AS (SELECT PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY runtime) AS runtime_p95, PERCENTILE_CONT(0.05) WITHIN GROUP (ORDER BY runtime) AS runtime_p05 FROM water_statistics.water_cycles_view) SELECT wc.cycle_start, wc.runtime, t.runtime_p05, t.runtime_p95 FROM water_statistics.water_cycles_view wc, thresholds t WHERE wc.cycle_start >= CURRENT_TIMESTAMP - INTERVAL '7 DAYS' ORDER BY wc.cycle_start;"
+query <- "
+    WITH thresholds AS (
+        SELECT PERCENTILE_CONT(ARRAY[0.05, 0.50, 0.95]) WITHIN GROUP (ORDER BY runtime) AS percentiles
+        FROM water_statistics.water_cycles_view
+    )
+    SELECT wc.cycle_start, wc.runtime, t.percentiles[1] AS runtime_p05,
+           t.percentiles[2] AS runtime_median, t.percentiles[3] AS runtime_p95
+    FROM water_statistics.water_cycles_view wc, thresholds t
+    WHERE wc.cycle_start >= CURRENT_TIMESTAMP - INTERVAL '7 DAYS'
+    ORDER BY wc.cycle_start;"
 res <- dbGetQuery(con, query)
 
 fname <- '/tmp/water_cycle_anomalies_7_days.png'
@@ -27,7 +36,7 @@ best_legend_position <- function(plot_data, xlim, ylim, line_y=NULL) {
     x_span <- as.numeric(difftime(xlim[2], xlim[1], units='secs'))
     y_span <- ylim[2] - ylim[1]
     legend_x_span <- x_span * 0.28
-    legend_y_span <- y_span * 0.22
+    legend_y_span <- y_span * 0.28
     inset_x <- x_span * 0.02
     inset_y <- y_span * 0.03
 
@@ -72,6 +81,11 @@ cycle_draw_panel(c(mintime, maxtime), c(0, plot_maxruntime), "Date", "Minutes", 
 cycle_grid_lines(h=vseq, v=hseq)
 cycle_axis_time(hseq, format(hseq, '%m-%d', tz=plot_tz))
 cycle_axis_y(vseq)
+median_runtime <- res$runtime_median[1]
+show_median <- is.finite(median_runtime) && median_runtime <= plot_maxruntime
+if (show_median) {
+    abline(h=median_runtime, col=cycle_grey, lwd=2)
+}
 if (nrow(res) > 0) {
     if (res$runtime_p95[1] <= plot_maxruntime) {
         abline(h=res$runtime_p95[1], col=cycle_red, lty=2)
@@ -87,11 +101,16 @@ legend_data <- data.frame()
 legend_lines <- NULL
 if (nrow(res) > 0) {
     legend_data <- data.frame(cycle_start=res$cycle_start, plot_runtime=pmin(res$runtime, plot_maxruntime))
-    legend_lines <- c(res$runtime_p95[1], res$runtime_p05[1])
+    legend_lines <- c(res$runtime_p95[1], res$runtime_p05[1], median_runtime)
     legend_lines <- legend_lines[legend_lines <= plot_maxruntime]
 }
 legend_position <- best_legend_position(legend_data, c(mintime, maxtime), c(0, plot_maxruntime), legend_lines)
-cycle_legend(legend_position, legend=c('Normal', '>= lifetime p95', '<= lifetime p05', '>10 min'), col=c(cycle_blue, cycle_red, cycle_gold, cycle_red), pch=c(19,19,19,8), inset=0.01)
+legend(legend_position, text.col=cycle_axis,
+             legend=c('Normal', '>= lifetime p95', '<= lifetime p05', '>10 min',
+                      if (show_median) sprintf('Lifetime median (%.2f min)', median_runtime)),
+             col=c(cycle_blue, cycle_red, cycle_gold, cycle_red, if (show_median) cycle_grey),
+             pch=c(19, 19, 19, 8, if (show_median) NA),
+             lty=c(0, 0, 0, 0, if (show_median) 1), lwd=2, inset=0.01, bty='o', bg=cycle_panel, box.col=NA)
 dev.off()
 
 system(paste("scp", fname, paste(paste(webuser, webhost, sep="@"), paste(webpath, 'electricity2', sep="/"), sep=":"), sep=' '),ignore.stdout=TRUE,ignore.stderr=TRUE)
